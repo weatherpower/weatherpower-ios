@@ -1,0 +1,65 @@
+name: Build iPhone app
+
+# Runs only when you press "Run workflow", so it doesn't use up Mac minutes by itself.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Show Mac and Xcode versions
+        run: |
+          sw_vers
+          xcodebuild -version
+
+      - name: Create the Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build for the iPhone simulator
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project WeatherPower.xcodeproj \
+            -scheme WeatherPower \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee build.log
+
+      - name: List the errors
+        if: failure()
+        run: |
+          {
+            echo '### Build errors'
+            echo '```'
+            grep -E 'error:' build.log | sort -u | head -100 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Zip the app
+        run: ditto -c -k --keepParent build/Build/Products/Debug-iphonesimulator/WeatherPower.app WeatherPower-simulator.zip
+
+      - name: Save the app and build log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-build
+          path: |
+            WeatherPower-simulator.zip
+            build.log
+          if-no-files-found: ignore
+          retention-days: 7

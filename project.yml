@@ -1,0 +1,69 @@
+name: WeatherPower
+options:
+  bundleIdPrefix: app.weatherpower
+  deploymentTarget: { iOS: "17.0" }
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MARKETING_VERSION: "2.1.1"
+    CURRENT_PROJECT_VERSION: "229"
+    CODE_SIGN_STYLE: Automatic
+    # DEVELOPMENT_TEAM: put your Team ID here (or pick it in Signing & Capabilities)
+packages:
+  # Every map is MapLibre on the WeatherPower style. No Apple Maps (MapKit) anywhere.
+  MapLibre:
+    url: https://github.com/maplibre/maplibre-gl-native-distribution
+    from: "6.8.0"
+targets:
+  WeatherPower:
+    type: application
+    platform: iOS
+    sources: [WeatherPower]
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: WeatherPower
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSLocationWhenInUseUsageDescription: "WeatherPower uses your location for local weather, warnings and turn-by-turn route weather."
+        NSPhotoLibraryUsageDescription: "Choose a profile picture."
+        UIBackgroundModes: [fetch, audio]
+        BGTaskSchedulerPermittedIdentifiers: [app.weatherpower.radar.alerts]
+        CFBundleURLTypes:
+          - CFBundleURLName: app.weatherpower.radar
+            CFBundleURLSchemes: [weatherpower]
+        # Google sign-in: the iOS OAuth client ID from the Firebase/Google console (weatherpower-54c84).
+        WPGoogleClientID: ""
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.weatherpower.radar
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    entitlements:
+      path: WeatherPower.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.weatherpower.radar]
+    dependencies:
+      - target: WeatherPowerWidgets
+      - package: MapLibre
+  WeatherPowerWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - WeatherPowerWidgets
+      - WeatherPower/Core/Weather.swift
+      - WeatherPower/Core/Theme.swift
+      - WeatherPower/Core/WidgetShare.swift
+      - WeatherPower/Core/OpenWeather.swift
+      - WeatherPower/UI/Sky.swift
+    info:
+      path: WeatherPowerWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: WeatherPower
+        NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.weatherpower.radar.widgets
+    entitlements:
+      path: WeatherPowerWidgets/WeatherPowerWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.weatherpower.radar]
