@@ -128,7 +128,7 @@ struct RadarMap: UIViewRepresentable {
             s.addLayer(line)
             let sel = MLNLineStyleLayer(identifier: "wp-warn-sel", source: warn)
             sel.lineColor = NSExpression(forConstantValue: UIColor.white)
-            sel.lineWidth = NSExpression(mlnJSONObject: ["+", ["coalesce", ["get", "width"], 2], 1.5])
+            sel.lineWidth = NSExpression(mglJSONObject: ["+", ["coalesce", ["get", "width"], 2], 1.5])
             sel.predicate = NSPredicate(format: "id == %@", "-")
             s.addLayer(sel)
 
@@ -203,8 +203,8 @@ struct RadarMap: UIViewRepresentable {
             s.addLayer(end)
             let dot = MLNCircleStyleLayer(identifier: "wp-storm-dot", source: storms)
             dot.predicate = NSPredicate(format: "k == 'cell'")
-            dot.circleRadius = NSExpression(mlnJSONObject: ["case", ["==", ["get", "kind"], "cell"], 5, 10])
-            dot.circleColor = NSExpression(mlnJSONObject: ["to-color", ["match", ["get", "kind"], "tvs", "#E040FB", "meso", "#E5484D", "hail", "#F2B33D", "#C4CBD3"]])
+            dot.circleRadius = NSExpression(mglJSONObject: ["case", ["==", ["get", "kind"], "cell"], 5, 10])
+            dot.circleColor = NSExpression(mglJSONObject: ["to-color", ["match", ["get", "kind"], "tvs", "#E040FB", "meso", "#E5484D", "hail", "#F2B33D", "#C4CBD3"]])
             dot.circleStrokeColor = NSExpression(forConstantValue: UIColor(css: "#0F1318")); dot.circleStrokeWidth = NSExpression(forConstantValue: 2)
             s.addLayer(dot)
             let letter = MLNSymbolStyleLayer(identifier: "wp-storm-letter", source: storms)
@@ -560,7 +560,7 @@ struct RadarView: View {
                         Button { detail = w.a } label: {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(w.inside ? "YOU'RE IN A \(w.a.event.uppercased())" : w.a.event.uppercased()).font(.caption.weight(.bold)).foregroundStyle(.white)
-                                Text(w.inside ? "Until \(Fmt.time(w.a.ends))" : "\(Storms.miles(w.miles)) \(w.dir) of you · until \(Fmt.time(w.a.ends))").font(.caption2).foregroundStyle(.white.opacity(0.9))
+                                Text(w.inside ? "Until \(Fmt.time(w.a.ends, zone: model.zone))" : "\(Storms.miles(w.miles)) \(w.dir) of you · until \(Fmt.time(w.a.ends, zone: model.zone))").font(.caption2).foregroundStyle(.white.opacity(0.9))
                             }
                             .padding(.horizontal, 12).padding(.vertical, 8)
                             .background(Color(UIColor(css: w.a.color)).opacity(w.inside ? 0.95 : 0.8), in: RoundedRectangle(cornerRadius: 12))
@@ -589,7 +589,7 @@ struct RadarView: View {
                         bigButton("Exit chase", false) { setChase(false) }
                     }.padding(.horizontal, 14).padding(.bottom, 6)
                 }
-                player.padding(.horizontal, 14).padding(.bottom, 10)
+                player.padding(.horizontal, 14).padding(.bottom, 18)
             }
         }
         .background(Wp.ground)
@@ -720,7 +720,7 @@ struct RadarView: View {
                 Slider(value: Binding(get: { Double(index) }, set: { playing = false; index = Int($0.rounded()) }), in: 0...Double(frames.count - 1))
             } else { Spacer() }
             VStack(alignment: .trailing, spacing: 1) {
-                Text(frames.indices.contains(index) ? frames[index].time.map { Fmt.time($0) } ?? "Latest" : "--").font(.caption.monospacedDigit().weight(.semibold))
+                Text(frames.indices.contains(index) ? frames[index].time.map { Fmt.time($0, zone: model.zone) } ?? "Latest" : "--").font(.caption.monospacedDigit().weight(.semibold))
                 Text(source == .composite ? "US composite" : (site ?? "") + (loopAngle ?? (tilt == 0 ? nil : angles.indices.contains(tilt) && !angles[tilt].isNaN ? angles[tilt] : nil)).map { String(format: " · %.1f°", $0) }.unwrap(or: ""))
                     .font(.caption2).foregroundStyle(Wp.text2)
             }

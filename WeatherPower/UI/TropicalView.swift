@@ -374,8 +374,8 @@ private struct TropicalMap: UIViewRepresentable {
         }
 
         private func color(_ v: UInt32) -> UIColor { UIColor(hex: v) }
-        private func ex(_ j: Any) -> NSExpression { NSExpression(mlnJSONObject: j) }
-        private func pred(_ j: Any) -> NSPredicate { NSPredicate(mlnJSONObject: j) }
+        private func ex(_ j: Any) -> NSExpression { NSExpression(mglJSONObject: j) }
+        private func pred(_ j: Any) -> NSPredicate { NSPredicate(mglJSONObject: j) }
         private var ssStep: [Any] {
             var a: [Any] = ["step", ["to-number", ["get", "c"]], color(Tropical.ssColors[0]).hex]
             for i in 0...6 { a += [i, color(Tropical.ssColors[i + 1]).hex] }

@@ -55,14 +55,15 @@ struct Pixels {
     let bytes: [UInt8]
     init?(_ data: Data) {
         guard let img = UIImage(data: data)?.cgImage else { return nil }
-        width = img.width; height = img.height
-        var buf = [UInt8](repeating: 0, count: width * height * 4)
+        let w = img.width, h = img.height
+        width = w; height = h
+        var buf = [UInt8](repeating: 0, count: w * h * 4)
         let ok = buf.withUnsafeMutableBytes { p -> Bool in
-            guard let ctx = CGContext(data: p.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            guard let ctx = CGContext(data: p.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
                                       space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
                                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
             ctx.interpolationQuality = .none
-            ctx.draw(img, in: CGRect(x: 0, y: 0, width: width, height: height))
+            ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
             return true
         }
         guard ok else { return nil }

@@ -150,12 +150,12 @@ enum History {
     }
 
     /// Records for today's date at the place. Cached for the day.
-    static func onThisDay(_ p: Place, today: Date = Date()) async -> OnThisDay? {
-        let cal = Calendar.current
+    static func onThisDay(_ p: Place, today: Date = Date(), zone: TimeZone = .current) async -> OnThisDay? {
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = zone
         let month = cal.component(.month, from: today)
         var day = cal.component(.day, from: today)
         if month == 2 && day == 29 { day = 28 }
-        let k = "otd2-\(key(p.lat, p.lon))-\(Fmt.time(today, "yyyy-MM-dd"))"
+        let k = "otd2-\(key(p.lat, p.lon))-\(Fmt.time(today, "yyyy-MM-dd", zone: zone))"
         if let data = d.data(forKey: k), let r = try? JSONDecoder().decode(OnThisDay.self, from: data) { return r }
         guard var st = await station(p, "maxt") else { return nil }
         let rows = await yearly(st.sid, month: month, day: day, lastYear: cal.component(.year, from: today) - 1, ["maxt", "mint", "pcpn", "snow"])

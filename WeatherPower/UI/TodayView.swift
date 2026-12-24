@@ -28,14 +28,14 @@ struct TodayView: View {
                         hourly(f)
                         MorningCard(f: f)
                         CommuteCard(f: f)
-                        if let r = model.risk, !r.isEmpty { RiskCard(days: r) } else if let o = model.outlook { outlookCard(o) }
+                        if let r = model.risk, !r.isEmpty { RiskCard(days: r, zone: f.zone) } else if let o = model.outlook { outlookCard(o) }
                         if let d = model.discussion { WhyCard(d: d) }
                         RainTotalsCard(place: f.place, units: f.units)
                         outdoor(f)
                         PollsSection()
-                        ClimateCards(place: f.place, units: f.units)
+                        ClimateCards(place: f.place, units: f.units, zone: f.zone)
                         days(f)
-                        Text("Forecast: \(f.source) · Alerts: National Weather Service").font(.caption).foregroundStyle(Wp.text3).padding(.bottom, 24)
+                        Text("Forecast: \(f.source) · Alerts: National Weather Service").font(.caption).foregroundStyle(Wp.text3).padding(.bottom, 72)
                     } else if model.loading { ProgressView().padding(40) }
                 }
             }
@@ -43,6 +43,7 @@ struct TodayView: View {
                 LiveSky(forecast: model.forecast, holidaySnow: theme.christmas && scheme == .dark).frame(height: 460).ignoresSafeArea(edges: .top)
             }
             .background(Wp.ground)
+            .contentMargins(.bottom, 72, for: .scrollContent)
             .refreshable { await model.load() }
             .sheet(isPresented: $places) { PlacesView().presentationDetents([.medium, .large]) }
             .fullScreenCover(item: $shelter) { a in ShelterView(alert: a, place: model.place?.name ?? "", close: { Shelter.dismiss(a.id); shelter = nil }) }
@@ -76,25 +77,41 @@ struct TodayView: View {
                 Button { places = true } label: { Image(systemName: "magnifyingglass").font(.title3).foregroundStyle(.white.opacity(0.9)) }
             }.padding(.horizontal, 20).frame(height: 56)
             HStack(alignment: .bottom) {
-                Text(f.map { Fmt.deg($0.current.temp) } ?? "--").font(.system(size: 108, weight: .light)).kerning(-4).foregroundStyle(.white)
+                Text(f.map { Fmt.deg($0.current.temp) } ?? "--").font(.system(size: 92, weight: .light)).kerning(-3).foregroundStyle(.white)
                 Spacer()
                 if let f {
                     VStack(alignment: .trailing, spacing: 4) {
-                        Image(systemName: WxCode.symbol(f.current.code, day: f.current.isDay)).font(.system(size: 30)).foregroundStyle(.white)
+                        Image(systemName: WxCode.symbol(f.current.code, day: f.current.isDay)).font(.system(size: 28)).foregroundStyle(.white)
                         Text(WxCode.label(f.current.code)).font(.title3.weight(.medium)).foregroundStyle(.white)
-                        Text("Feels \(Fmt.deg(f.current.feels)) · H \(Fmt.deg(f.days.first?.hi ?? .nan)) L \(Fmt.deg(f.days.first?.lo ?? .nan))").font(.subheadline).foregroundStyle(.white.opacity(0.9))
-                    }.padding(.bottom, 14)
+                        Text("H \(Fmt.deg(f.days.first?.hi ?? .nan))  L \(Fmt.deg(f.days.first?.lo ?? .nan))").font(.subheadline).foregroundStyle(.white.opacity(0.9))
+                    }.padding(.bottom, 10)
                 }
-            }.padding(.horizontal, 20).padding(.top, 56)
+            }.padding(.horizontal, 20).padding(.top, 18)
             if let f {
+                HStack(spacing: 8) {
+                    heroChip("Feels", Fmt.deg(f.current.feels))
+                    heroChip("Wind", "\(Int(f.current.wind.rounded())) \(f.units.speed)")
+                    heroChip("Humidity", "\(Int(f.current.humidity))%")
+                    heroChip("UV", "\(Int(f.current.uv.rounded()))")
+                }.padding(.horizontal, 20).padding(.top, 14)
                 TimelineView(.periodic(from: .now, by: 30)) { _ in
                     Text((-f.fetched.timeIntervalSinceNow < 60 ? "Updated just now" : "Updated \(Fmt.ago(f.fetched))") + (f.source == "Open-Meteo" ? "" : " · from \(f.source)"))
                         .font(.caption).foregroundStyle(.white.opacity(0.78))
-                }.padding(.horizontal, 20).padding(.top, 8)
+                }.padding(.horizontal, 20).padding(.top, 10)
             }
         }
         .shadow(color: .black.opacity(0.35), radius: 4, y: 1)
-        .padding(.bottom, 18)
+        .padding(.bottom, 10)
+    }
+
+    private func heroChip(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.caption2.weight(.medium)).foregroundStyle(.white.opacity(0.72))
+            Text(value).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+        }
+        .padding(.horizontal, 10).padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
     private var alertsCard: some View {
@@ -106,7 +123,7 @@ struct TodayView: View {
                             RoundedRectangle(cornerRadius: 2).fill(Wp.alertColor(a.event)).frame(width: 4, height: 34)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(a.event).font(.body.weight(.semibold)).foregroundStyle(Wp.text)
-                                Text("Until \(Fmt.time(a.ends, "EEE h:mm a"))").font(.caption).foregroundStyle(Wp.text2)
+                                Text("Until \(Fmt.time(a.ends, "EEE h:mm a", zone: model.zone))").font(.caption).foregroundStyle(Wp.text2)
                             }
                             Spacer()
                             Image(systemName: "chevron.right").font(.caption).foregroundStyle(Wp.text3)
@@ -128,9 +145,12 @@ struct TodayView: View {
     private var radarCard: some View {
         let s = model.storm
         let title = s.map { "\($0.label) \(Int($0.miles.rounded())) mi \($0.from)" } ?? "No rain or storms within 120 mi"
-        let sub = s.map { s in s.mph < 5 ? "Barely moving" : s.eta.map { "Moving \(s.moving) at \(Int(s.mph.rounded())) mph · here around \(Fmt.time($0))" } ?? "Moving \(s.moving) at \(Int(s.mph.rounded())) mph · not headed your way" } ?? "Checked against every NEXRAD radar"
+        let sub = s.map { s in s.mph < 5 ? "Barely moving" : s.eta.map { "Moving \(s.moving) at \(Int(s.mph.rounded())) mph · here around \(Fmt.time($0, zone: model.zone))" } ?? "Moving \(s.moving) at \(Int(s.mph.rounded())) mph · not headed your way" } ?? "Checked against every NEXRAD radar"
         return Button(action: openRadar) {
             VStack(spacing: 0) {
+                if let p = model.place {
+                    MiniMap(lat: p.lat, lon: p.lon).frame(height: 168).allowsHitTesting(false)
+                }
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(title).font(.body.weight(.semibold)).foregroundStyle(Wp.text)
@@ -142,9 +162,6 @@ struct TodayView: View {
                     Spacer()
                     Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Wp.text3)
                 }.padding(.horizontal, 16).padding(.vertical, 14)
-                if let p = model.place {
-                    MiniMap(lat: p.lat, lon: p.lon).frame(height: 160).allowsHitTesting(false)
-                }
             }
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous)).glass().padding(.horizontal, 16)
         }.buttonStyle(.plain)
@@ -181,9 +198,10 @@ struct TodayView: View {
                 HStack(spacing: 14) {
                     ForEach(Array(f.hours.filter { $0.time > now.addingTimeInterval(-3600) }.prefix(24).enumerated()), id: \.offset) { i, h in
                         VStack(spacing: 6) {
-                            Text(i == 0 ? "Now" : Fmt.time(h.time, "h a").lowercased().replacingOccurrences(of: " ", with: "")).font(.caption.weight(i == 0 ? .semibold : .regular)).foregroundStyle(i == 0 ? Wp.text : Wp.text2)
+                            Text(i == 0 ? "Now" : Fmt.time(h.time, "h a", zone: f.zone).lowercased().replacingOccurrences(of: " ", with: "")).font(.caption.weight(i == 0 ? .semibold : .regular)).foregroundStyle(i == 0 ? Wp.text : Wp.text2)
                             Image(systemName: i == 0 ? WxCode.symbol(f.current.code, day: f.current.isDay) : WxCode.symbol(h.code, day: h.isDay)).symbolRenderingMode(.multicolor).frame(height: 22)
                             Text(Fmt.deg(h.temp)).font(.body.weight(.medium)).foregroundStyle(Wp.text)
+                            Capsule().fill(h.pop >= 10 ? Wp.rain.opacity(0.85) : Wp.surface2).frame(width: 4, height: max(4, CGFloat(h.pop) / 100 * 22))
                             Text(h.pop >= 10 ? "\(h.pop)%" : " ").font(.caption2).foregroundStyle(Wp.rain)
                         }.frame(minWidth: 40)
                     }
@@ -234,7 +252,7 @@ struct TodayView: View {
             Text("7-day").font(.subheadline.weight(.medium)).foregroundStyle(Wp.accentText)
             ForEach(Array(f.days.prefix(7).enumerated()), id: \.offset) { i, d in
                 HStack(spacing: 10) {
-                    Text(i == 0 ? "Today" : Fmt.time(d.time, "EEE")).frame(width: 52, alignment: .leading).foregroundStyle(Wp.text)
+                    Text(i == 0 ? "Today" : Fmt.time(d.time, "EEE", zone: f.zone)).frame(width: 52, alignment: .leading).foregroundStyle(Wp.text)
                     Image(systemName: WxCode.symbol(d.code, day: true)).symbolRenderingMode(.multicolor).frame(width: 26)
                     Text(d.pop >= 10 ? "\(d.pop)%" : "").font(.caption).foregroundStyle(Wp.rain).frame(width: 34, alignment: .leading)
                     Text(Fmt.deg(d.lo)).foregroundStyle(Wp.text2).frame(width: 36, alignment: .trailing)
@@ -307,7 +325,8 @@ struct CommuteCard: View {
 /// The SPC's day 1-8 outlooks for the place: the next severe day and how far off it is.
 struct RiskCard: View {
     let days: [RiskDay]
-    private func dow(_ d: Date) -> String { Fmt.time(d, "EEEE") }
+    var zone: TimeZone = .current
+    private func dow(_ d: Date) -> String { Fmt.time(d, "EEEE", zone: zone) }
     var body: some View {
         let next = days.first(where: \.severe)
         GlassCard {
@@ -327,7 +346,7 @@ struct RiskCard: View {
             HStack(spacing: 4) {
                 ForEach(days) { d in
                     VStack(spacing: 4) {
-                        Text(d.day == 1 ? "Today" : Fmt.time(d.date, "EEE")).font(.caption2).foregroundStyle(Wp.text2).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(d.day == 1 ? "Today" : Fmt.time(d.date, "EEE", zone: zone)).font(.caption2).foregroundStyle(Wp.text2).lineLimit(1).minimumScaleFactor(0.7)
                         RoundedRectangle(cornerRadius: 3).fill(d.day <= 3 ? Wp.spc[min(max(d.level, 0), 6)] : d.level >= 4 ? Wp.spc[4] : d.level >= 3 ? Wp.spc[3] : Wp.spc[0]).frame(height: 6)
                         Text(d.short.isEmpty ? " " : d.short).font(.caption2.weight(.semibold)).foregroundStyle(Wp.text).lineLimit(1).minimumScaleFactor(0.7)
                     }.frame(maxWidth: .infinity)
@@ -361,11 +380,11 @@ struct ShelterView: View {
                     if let a = alert {
                         if a.ends < Date() {
                             Text("WARNING ENDED").font(.title.weight(.heavy)).foregroundStyle(.white)
-                            Text("The \(a.event.lowercased()) for \(place) ended at \(Fmt.time(a.ends)). More storms can follow. Check the radar before you head out.").foregroundStyle(.white.opacity(0.9))
+                            Text("The \(a.event.lowercased()) for \(place) ended at \(Fmt.time(a.ends, zone: AppModel.shared.zone)). More storms can follow. Check the radar before you head out.").foregroundStyle(.white.opacity(0.9))
                         } else {
                             Text("Take shelter now").font(.largeTitle.weight(.heavy)).foregroundStyle(.white)
                             Text("\(a.event) for \(place)").font(.title3.weight(.semibold)).foregroundStyle(.white)
-                            Text("Until \(Fmt.time(a.ends))" + (a.threat.map { " · \($0)" } ?? "")).foregroundStyle(.white.opacity(0.85))
+                            Text("Until \(Fmt.time(a.ends, zone: AppModel.shared.zone))" + (a.threat.map { " · \($0)" } ?? "")).foregroundStyle(.white.opacity(0.85))
                         }
                     } else {
                         Text("No warning right now").font(.title.weight(.heavy)).foregroundStyle(.white)

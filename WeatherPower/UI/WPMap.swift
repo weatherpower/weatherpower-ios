@@ -15,8 +15,14 @@ enum WPMapStyle {
               var j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               var layers = j["layers"] as? [[String: Any]] else { return url }
         for i in layers.indices {
-            guard var layout = layers[i]["layout"] as? [String: Any], let size = layout["text-size"] else { continue }
-            layout["text-size"] = scale(size); layers[i]["layout"] = layout
+            var layout = layers[i]["layout"] as? [String: Any] ?? [:]
+            if let size = layout["text-size"] { layout["text-size"] = scale(size) }
+            // City names sit on the coordinate, so the location pin was covering them ("Chi go"). Drop the label below the pin.
+            if let id = layers[i]["id"] as? String, id.hasPrefix("settlement") {
+                layout["text-anchor"] = "top"
+                layout["text-offset"] = [0.0, 0.9]
+            }
+            if !layout.isEmpty { layers[i]["layout"] = layout }
         }
         j["layers"] = layers
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("wp-style.json")
@@ -63,8 +69,8 @@ extension UIColor {
 
 extension NSExpression {
     /// A color read from a feature's "color" property.
-    static var featureColor: NSExpression { NSExpression(mlnJSONObject: ["to-color", ["get", "color"]]) }
-    static func number(_ key: String, _ fallback: Double) -> NSExpression { NSExpression(mlnJSONObject: ["coalesce", ["get", key], fallback]) }
+    static var featureColor: NSExpression { NSExpression(mglJSONObject: ["to-color", ["get", "color"]]) }
+    static func number(_ key: String, _ fallback: Double) -> NSExpression { NSExpression(mglJSONObject: ["coalesce", ["get", key], fallback]) }
 }
 
 /// Zoom level that shows about `meters` across a map `width` points wide at this latitude.

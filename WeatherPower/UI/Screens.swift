@@ -12,8 +12,14 @@ struct WarningsView: View {
                 VStack(spacing: 12) {
                     if model.alerts.isEmpty {
                         GlassCard {
-                            Label("No warnings or watches", systemImage: "checkmark.shield").font(.headline).foregroundStyle(Wp.text)
-                            Text("Nothing active for \(model.place?.name ?? "your place") right now. You'll get a notification when that changes.").font(.subheadline).foregroundStyle(Wp.text2)
+                            HStack(spacing: 12) {
+                                Image(systemName: "checkmark.shield.fill").font(.title2).foregroundStyle(Wp.good)
+                                    .frame(width: 44, height: 44).background(Wp.good.opacity(0.16), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("No warnings or watches").font(.headline).foregroundStyle(Wp.text)
+                                    Text("Nothing active for \(model.place?.name ?? "your place") right now. You'll get a notification when that changes.").font(.subheadline).foregroundStyle(Wp.text2)
+                                }
+                            }
                         }.padding(.top, 8)
                     }
                     ForEach(model.alerts) { a in
@@ -23,7 +29,7 @@ struct WarningsView: View {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(a.event).font(.headline).foregroundStyle(Wp.text)
                                     if let t = a.threat { Text(t).font(.subheadline.weight(.medium)).foregroundStyle(Wp.warnSub) }
-                                    Text("Until \(Fmt.time(a.ends, "EEE h:mm a")) · \(a.sender)").font(.caption).foregroundStyle(Wp.text2)
+                                    Text("Until \(Fmt.time(a.ends, "EEE h:mm a", zone: model.zone)) · \(a.sender)").font(.caption).foregroundStyle(Wp.text2)
                                     Text(areaShort(a.area).ifEmpty(a.headline)).font(.subheadline).foregroundStyle(Wp.text2).lineLimit(2).multilineTextAlignment(.leading)
                                 }
                                 Spacer(minLength: 0)
@@ -35,6 +41,7 @@ struct WarningsView: View {
                 }
             }
             .background(Wp.ground)
+            .contentMargins(.bottom, 56, for: .scrollContent)
             .refreshable { await model.load() }
             .navigationTitle(model.place.map { "Warnings · \($0.name)" } ?? "Warnings")
             .sheet(item: $open) { a in WxAlertDetail(a: a).presentationDetents([.large]).presentationBackground(Wp.ground) }
@@ -50,7 +57,7 @@ struct WxAlertDetail: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     Text(a.event).font(.title2.weight(.bold)).foregroundStyle(Wp.alertColor(a.event))
-                    Text("\(a.sender) · Issued \(Fmt.time(a.onset, "MMM d, h:mm a")) · Until \(Fmt.time(a.ends, "MMM d, h:mm a"))").font(.footnote).foregroundStyle(Wp.text2)
+                    Text("\(a.sender) · Issued \(Fmt.time(a.onset, "MMM d, h:mm a", zone: AppModel.shared.zone)) · Until \(Fmt.time(a.ends, "MMM d, h:mm a", zone: AppModel.shared.zone))").font(.footnote).foregroundStyle(Wp.text2)
                     if let t = a.threat { Pill(text: t, color: Wp.warnSub) }
                     block("Areas", a.area); block("Details", a.description); block("What to do", a.instruction)
                 }.padding(18)
@@ -83,30 +90,35 @@ struct DetailsView: View {
                         tile("sun.max", "UV index", "\(Int(c.uv.rounded()))", c.uv >= 8 ? "Very high" : c.uv >= 6 ? "High" : c.uv >= 3 ? "Moderate" : "Low")
                         tile("cloud", "Cloud cover", "\(Int(c.cloud))%", WxCode.label(c.code))
                         tile("drop", "Rain today", u == .us ? String(format: "%.2f in", d?.precip ?? 0) : String(format: "%.1f mm", d?.precip ?? 0), "\(d?.pop ?? 0)% chance")
-                        if let d { tile("sunrise", "Sunrise", Fmt.time(d.sunrise), "Sunset \(Fmt.time(d.sunset))") }
+                        if let d { tile("sunrise", "Sunrise", Fmt.time(d.sunrise, zone: f.zone), "Sunset \(Fmt.time(d.sunset, zone: f.zone))") }
                         tile("moon.stars", "Moon", moonName(SkyMath.moonPhase(Date())), "\(Int((1 - abs(SkyMath.moonPhase(Date()) - 0.5) * 2) * 100))% lit")
                     }.padding(16)
                     if let a = model.discussion {
                         GlassCard {
-                            Text("Forecast discussion · NWS \(a.office)").font(.subheadline.weight(.medium)).foregroundStyle(Wp.accentText)
-                            Text("Issued \(Fmt.time(a.issued, "EEE h:mm a"))").font(.caption).foregroundStyle(Wp.text3)
+                            Text("Forecast discussion · \(a.office)").font(.subheadline.weight(.medium)).foregroundStyle(Wp.accentText)
+                            Text("Issued \(Fmt.time(a.issued, "EEE h:mm a", zone: f.zone))").font(.caption).foregroundStyle(Wp.text3)
                             Text(reflowNws(a.text)).font(.subheadline).foregroundStyle(Wp.text).lineLimit(fullAfd ? nil : 12).textSelection(.enabled)
                             Button(fullAfd ? "Show less" : "Read it all") { fullAfd.toggle() }.font(.subheadline.weight(.medium)).foregroundStyle(Wp.accentText)
-                        }.padding(.bottom, 24)
+                        }.padding(.bottom, 72)
                     }
                 } else { ProgressView().padding(60) }
             }
             .background(Wp.ground)
+            .contentMargins(.bottom, 56, for: .scrollContent)
             .refreshable { await model.load() }
             .navigationTitle("Details")
         }
     }
     private func tile(_ icon: String, _ t: String, _ v: String, _ sub: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Label(t, systemImage: icon).font(.caption.weight(.medium)).foregroundStyle(Wp.text2)
-            Text(v).font(.title2).foregroundStyle(Wp.text).lineLimit(1).minimumScaleFactor(0.7)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Image(systemName: icon).font(.caption.weight(.semibold)).foregroundStyle(Wp.accentText)
+                    .frame(width: 26, height: 26).background(Wp.accentContainer, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                Text(t).font(.caption.weight(.medium)).foregroundStyle(Wp.text2)
+            }
+            Text(v).font(.title2.weight(.semibold)).foregroundStyle(Wp.text).lineLimit(1).minimumScaleFactor(0.7)
             Text(sub).font(.caption).foregroundStyle(Wp.text3).lineLimit(2)
-        }.padding(14).frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading).glass(18)
+        }.padding(14).frame(maxWidth: .infinity, minHeight: 118, alignment: .topLeading).glass(18)
     }
     private func moonName(_ p: Double) -> String {
         switch p { case ..<0.03, 0.97...: "New moon"; case ..<0.22: "Waxing crescent"; case ..<0.28: "First quarter"; case ..<0.47: "Waxing gibbous"; case ..<0.53: "Full moon"; case ..<0.72: "Waning gibbous"; case ..<0.78: "Last quarter"; default: "Waning crescent" }
@@ -121,6 +133,7 @@ struct MoreView: View {
     @State private var live = Prefs.shared.liveAlerts
     @State private var storms = Prefs.shared.stormNotices
     @State private var family = false
+    @State private var shop = false
     var body: some View {
         NavigationStack {
             List {
@@ -142,7 +155,7 @@ struct MoreView: View {
                     NavigationLink { TropicalView() } label: { Label("Tropical Center", systemImage: "hurricane") }
                     Picker(selection: Binding(get: { model.units }, set: { model.setUnits($0) })) { Text("°F, mph").tag(Units.us); Text("°C, km/h").tag(Units.metric) } label: { Label("Units", systemImage: "ruler") }
                 }
-                AppearanceSection()
+                AppearanceSection(openShop: { shop = true })
                 Section {
                     Toggle(isOn: $live) { Label("Warning and watch alerts", systemImage: "bell.badge") }
                     Toggle(isOn: $storms) { Label("Storms heading your way", systemImage: "cloud.bolt") }
@@ -158,7 +171,9 @@ struct MoreView: View {
                 }
             }
             .scrollContentBackground(.hidden).background(Wp.ground)
+            .contentMargins(.bottom, 56, for: .scrollContent)
             .navigationTitle("More")
+            .navigationDestination(isPresented: $shop) { ShopView() }
             .sheet(isPresented: $family) { FamilyView() }
             .onChange(of: live) { _, v in Prefs.shared.liveAlerts = v }
             .onChange(of: storms) { _, v in Prefs.shared.stormNotices = v }

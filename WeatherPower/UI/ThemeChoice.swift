@@ -85,9 +85,9 @@ struct AppearanceSection: View {
                                     .frame(width: 44, height: 44).clipShape(Circle())
                                     .overlay(Circle().strokeBorder(theme.color == it.id ? Wp.accent : Wp.line, lineWidth: theme.color == it.id ? 3 : 1).padding(-4))
                                     .padding(4)
-                                Text(it.name).font(.caption).foregroundStyle(theme.color == it.id ? Wp.text : Wp.text2).lineLimit(1)
+                                Text(it.name).font(.caption).foregroundStyle(theme.color == it.id ? Wp.text : Wp.text2).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.8)
                                 if !it.mine { Text("In Shop").font(.caption2).foregroundStyle(Wp.accentText) }
-                            }.frame(width: 80)
+                            }.frame(width: 92)
                         }.buttonStyle(.plain)
                     }
                 }.padding(.vertical, 4)
