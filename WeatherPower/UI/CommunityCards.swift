@@ -117,7 +117,7 @@ struct RainTotalsCard: View {
             if let t = totals {
                 if let last = t.periods.last { row(last) }
                 if expanded { ForEach(t.periods.dropLast(), id: \.hours) { row($0) } }
-                Text("Open-Meteo · includes melted snow · as of \(Fmt.time(t.anchor))").font(.caption).foregroundStyle(Wp.text2)
+                Text("Open-Meteo · includes melted snow · as of \(Fmt.time(t.anchor, zone: AppModel.shared.zone))").font(.caption).foregroundStyle(Wp.text2)
                 Button(expanded ? "Show less" : "See 24-hour and 3-day totals") { expanded.toggle() }.font(.subheadline).foregroundStyle(Wp.accentText)
             } else {
                 Text(failed ? "Rain totals are unavailable." : "Loading rain totals…").font(.caption).foregroundStyle(Wp.text2)
@@ -244,6 +244,7 @@ struct PollsSection: View {
 
 struct ClimateCards: View {
     let place: Place; let units: Units
+    var zone: TimeZone = .current
     @State private var xmas: History.WhiteXmas?
     @State private var day: History.OnThisDay?
     var body: some View {
@@ -251,10 +252,10 @@ struct ClimateCards: View {
             if let x = xmas { whiteXmas(x) }
             if let d = day { onThisDay(d) }
         }
-        .task(id: "\(place.id)-\(units.rawValue)") {
+        .task(id: "\(place.id)-\(units.rawValue)-\(zone.identifier)") {
             xmas = nil; day = nil
             if History.whiteXmasSeason() { xmas = await History.whiteXmas(place, units: units) }
-            day = await History.onThisDay(place)
+            day = await History.onThisDay(place, zone: zone)
         }
     }
 
@@ -299,7 +300,7 @@ struct ClimateCards: View {
         if let r = d.rain { items.append(("Most rain", amount(r.value), r.year)) }
         if let r = d.snow { items.append(("Most snow", snowAmt(r.value), r.year)) }
         return GlassCard {
-            CardTitle(text: "On this day", trailing: Fmt.time(Date(), "MMMM d"))
+            CardTitle(text: "On this day", trailing: Fmt.time(Date(), "MMMM d", zone: zone))
             LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], alignment: .leading, spacing: 10) {
                 ForEach(items, id: \.0) { label, v, y in
                     VStack(alignment: .leading, spacing: 1) {

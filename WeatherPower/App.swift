@@ -69,9 +69,10 @@ struct RootView: View {
             model.deepLink = nil
         }
         .onAppear {
-            let a = UITabBarAppearance(); a.configureWithDefaultBackground()
-            a.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterial)
-            a.backgroundColor = UIColor(Wp.ground).withAlphaComponent(0.55)
+            let a = UITabBarAppearance(); a.configureWithOpaqueBackground()
+            a.backgroundEffect = UIBlurEffect(style: .systemChromeMaterial)
+            a.backgroundColor = UIColor(Wp.ground).withAlphaComponent(0.94)
+            a.shadowColor = UIColor.black.withAlphaComponent(0.18)
             UITabBar.appearance().standardAppearance = a; UITabBar.appearance().scrollEdgeAppearance = a
         }
     }
@@ -85,9 +86,10 @@ struct Glass: ViewModifier {
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         content
-            .background(.ultraThinMaterial.opacity(0.55), in: shape)
-            .background(Wp.surface.opacity(0.62), in: shape)
-            .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.14), .white.opacity(0.04)], startPoint: .top, endPoint: .bottom), lineWidth: 0.75))
+            .background(.ultraThinMaterial.opacity(0.72), in: shape)
+            .background(Wp.surface.opacity(0.82), in: shape)
+            .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.18), .white.opacity(0.05)], startPoint: .top, endPoint: .bottom), lineWidth: 0.8))
+            .shadow(color: .black.opacity(0.16), radius: 14, y: 6)
     }
 }
 extension View { func glass(_ r: CGFloat = 22) -> some View { modifier(Glass(radius: r)) } }

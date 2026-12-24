@@ -56,6 +56,7 @@ final class Prefs {
     private var loop: Task<Void, Never>?
 
     var place: Place? { selected == Place.gpsID ? gps : places.first { $0.id == selected } ?? gps ?? places.first }
+    var zone: TimeZone { forecast?.zone ?? .current }
 
     override init() {
         super.init()

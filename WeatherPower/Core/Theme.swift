@@ -184,7 +184,9 @@ struct SecondaryButtonStyle: ButtonStyle {
 // MARK: - formatting
 
 enum Fmt {
-    static func time(_ d: Date, _ f: String = "h:mm a") -> String { let x = DateFormatter(); x.dateFormat = f; return x.string(from: d) }
+    static func time(_ d: Date, _ f: String = "h:mm a", zone: TimeZone = .current) -> String {
+        let x = DateFormatter(); x.dateFormat = f; x.timeZone = zone; return x.string(from: d)
+    }
     static func deg(_ v: Double) -> String { v.isNaN ? "--" : "\(Int(v.rounded()))°" }
     static func ago(_ d: Date) -> String {
         let m = Int(-d.timeIntervalSinceNow / 60)
