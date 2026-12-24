@@ -216,8 +216,7 @@ enum ToolsService {
             let eta = depart.addingTimeInterval(r.duration * along / max(r.distance, 1))
             let h = arr.indices.contains(k) ? (arr[k].o("hourly") ?? [:]) : [:]
             let times = h.nums("time")
-            let best = times.indices.min { abs($0 - eta.timeIntervalSince1970) < abs($1 - eta.timeIntervalSince1970) ? true : false } ?? 0
-            let bi = times.indices.min(by: { abs(times[$0] - eta.timeIntervalSince1970) < abs(times[$1] - eta.timeIntervalSince1970) }) ?? best
+            let bi = times.indices.min(by: { abs(times[$0] - eta.timeIntervalSince1970) < abs(times[$1] - eta.timeIntervalSince1970) }) ?? 0
             func v(_ n: String) -> Double { let a = h.nums(n); return bi < a.count ? a[bi] : .nan }
             return Stop(coord: r.coords[idx], eta: eta, along: along, temp: v("temperature_2m"), pop: Int(v("precipitation_probability").isNaN ? 0 : v("precipitation_probability")),
                         code: Int(v("weather_code").isNaN ? 0 : v("weather_code")), gust: v("wind_gusts_10m"))

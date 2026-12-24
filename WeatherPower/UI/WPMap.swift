@@ -63,8 +63,8 @@ extension UIColor {
 
 extension NSExpression {
     /// A color read from a feature's "color" property.
-    static var featureColor: NSExpression { NSExpression(mlnJSONObject: ["to-color", ["get", "color"]]) }
-    static func number(_ key: String, _ fallback: Double) -> NSExpression { NSExpression(mlnJSONObject: ["coalesce", ["get", key], fallback]) }
+    static var featureColor: NSExpression { NSExpression(mglJSONObject: ["to-color", ["get", "color"]]) }
+    static func number(_ key: String, _ fallback: Double) -> NSExpression { NSExpression(mglJSONObject: ["coalesce", ["get", key], fallback]) }
 }
 
 /// Zoom level that shows about `meters` across a map `width` points wide at this latitude.

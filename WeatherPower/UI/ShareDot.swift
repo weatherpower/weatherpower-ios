@@ -28,7 +28,7 @@ enum Viewers {
 
     /// Sends the town and dot when they changed (or once a day so the map knows who's still around); removes it when sharing is off.
     static func sync() async throws {
-        guard let s = Account.shared.session else { return }
+        guard let s = await Account.shared.session else { return }
         if !shareTown {
             if d.string(forKey: "sharedTown") != nil { try await Rtdb.delete("viewers/\(s.uid)"); d.removeObject(forKey: "sharedTown") }
             return
